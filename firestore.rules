@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+    function isValidSelfIntroduction(data) {
+      return data.userId == request.auth.uid
+        && data.content is string && data.content.size() <= 100000
+        && (data.get('company', '') is string && data.get('company', '').size() <= 500)
+        && (data.get('jobRole', '') is string && data.get('jobRole', '').size() <= 500)
+        && (data.get('question', '') is string && data.get('question', '').size() <= 2000)
+        && (data.get('aiAnalysis', '') is string && data.get('aiAnalysis', '').size() <= 100000)
+        && (data.get('updatedAt', request.time) is timestamp);
+    }
+
+    // --- Collections ---
+    match /self_introductions/{essayId} {
+      allow get: if isOwner(existing().userId) && isValidId(essayId);
+      
+      allow list: if isSignedIn() 
+                  && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() 
+                    && isValidId(essayId)
+                    && isValidSelfIntroduction(incoming())
+                    && incoming().createdAt == request.time;
+
+      allow update: if isOwner(existing().userId)
+                    && isValidId(essayId)
+                    && isValidSelfIntroduction(incoming())
+                    && incoming().userId == existing().userId
+                    && incoming().createdAt == existing().createdAt
+                    && (
+                      // Action: Standard Update
+                      incoming().diff(existing()).affectedKeys().hasAny(['content', 'company', 'jobRole', 'question', 'aiAnalysis', 'updatedAt'])
+                    );
+
+      allow delete: if isOwner(existing().userId) && isValidId(essayId);
+    }
+  }
+}

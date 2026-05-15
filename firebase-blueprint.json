@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "SelfIntroduction": {
+      "title": "SelfIntroduction",
+      "description": "Records of user's self-introduction essays and AI feedback.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this essay."
+        },
+        "company": {
+          "type": "string",
+          "description": "The target company name."
+        },
+        "jobRole": {
+          "type": "string",
+          "description": "The target job position."
+        },
+        "question": {
+          "type": "string",
+          "description": "The prompt or question for the essay."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content written by the user."
+        },
+        "aiAnalysis": {
+          "type": "string",
+          "description": "The analysis and feedback provided by Gemini."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when last updated."
+        }
+      },
+      "required": ["userId", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "self_introductions/{essayId}": {
+      "schema": "SelfIntroduction",
+      "description": "Collection of self-introduction essays."
+    }
+  }
+}
